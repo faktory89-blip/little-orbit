@@ -1,7 +1,7 @@
 // Little Orbit service worker: lets the game install as an app and run offline.
 // The game page is fetched fresh when online (so testers always get the newest build)
 // and falls back to the saved copy when offline. Libraries and icons are cached.
-const CACHE = 'little-orbit-v1';
+const CACHE = 'little-orbit-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 

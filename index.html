@@ -520,7 +520,7 @@ const BGS={engineer:{n:'Engineer',ic:'⚡',sk:'Electronics',d:'You fixed radios 
 let CHAR=null;const TR=t=>!!(CHAR&&CHAR.traits.includes(t));
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 CHAR=store.get('pc_char',null);
-const ENH=store.get('pc_gfx','classic')==='enhanced';
+const ENH=store.get('pc_gfx','enhanced')==='enhanced';
 const touch=matchMedia('(pointer:coarse)').matches;
 if(touch)document.body.classList.add('touch');
 if(!window.THREE){$('load').textContent='The 3D engine could not load. Check your connection and reload.'}
@@ -3083,6 +3083,10 @@ $('fbSend').onclick=()=>{const t=($('fbText').value||'').trim(),title=`[${fbKind
 $('fbCopy').onclick=()=>{const txt=`[${fbKind}] `+fbBody();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Feedback copied. Paste it anywhere to share it.',3)).catch(()=>{$('fbText').value=txt;$('fbText').select();toast('Select all and copy the text to share it.',3)})};
 // install as an app (works on the GitHub Pages site, not inside other pages)
 if('serviceWorker'in navigator&&location.protocol==='https:'&&window.self===window.top&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+// phones only allow sound after a real tap (touchend/click), so unlock and resume audio on every tap
+const unlockAudio=()=>{initAudio();const c=AU.ctx;if(c&&c.state!=='running'&&!paused)c.resume().catch(()=>{})};
+for(const ev of['touchend','pointerup','click','keydown'])addEventListener(ev,unlockAudio,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&!paused)AU.ctx.resume().catch(()=>{})});
 let paused=false,totalPlay=store.get('pc_play',0);
 const TIPS=['Tip: berry bushes grow back about 5 minutes after you pick them.','Tip: a new supply cache lands every 10 minutes. Look for the golden beam.','Tip: animals run if you sprint at them. Walk slowly to study or capture.','Tip: press N for the field guide and track all 96 species.','Tip: companions grow up while you play. Check their memories in the wardrobe.','Tip: jumping uses a little stamina. Rest to get it back.','Tip: night-only animals like the Moonmoth only come out after dark. Press T to speed up time.'];
 function fmtPlay(t){const h=Math.floor(t/3600),m=Math.floor(t/60)%60;return h?`${h}h ${m}m`:`${m}m`}

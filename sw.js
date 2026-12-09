@@ -1,7 +1,7 @@
 // Little Orbit service worker: lets the game install as an app and run offline.
 // The game page is fetched fresh when online (so testers always get the newest build)
 // and falls back to the saved copy when offline. Libraries and icons are cached.
-const CACHE = 'little-orbit-v2';
+const CACHE = 'little-orbit-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
 
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   const isPage = req.mode === 'navigate' || req.url.endsWith('/index.html');
   if (isPage) {
     // network first for the game itself
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy));
       return res;

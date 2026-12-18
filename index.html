@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="claude:search" content="A playable 3D prototype of a space exploration game with a Sims-style camera that zooms from your baby alien companion's eyes up to orbit and out to a star system of clickable planets. Planets have a day and night cycle, changing weather with storms and lightning, fog, auroras and shooting stars. Click your companion for options or play as it to crawl into vents, then watch your ship launch, leave orbit and fly across the star system to the next planet with a ship status display. Similar to No Man's Sky or Spore.">
+<meta name="claude:search" content="A cozy 3D space exploration game with a Sims-style camera that zooms from your baby alien companion's eyes up to orbit and out to a star system of clickable planets. Planets have a day and night cycle, changing weather with storms and lightning, fog, auroras and shooting stars. Click your companion for options or play as it to crawl into vents, then watch your ship launch, leave orbit and fly across the star system to the next planet with a ship status display. Similar to No Man's Sky or Spore.">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: playful field test of a sci-fi exploration game
@@ -525,7 +525,7 @@ const ENH=store.get('pc_gfx','enhanced')==='enhanced';
 const touch=matchMedia('(pointer:coarse)').matches;
 if(touch)document.body.classList.add('touch');
 if(!window.THREE){$('load').textContent='The 3D engine could not load. Check your connection and reload.'}
-else{try{start()}catch(err){$('load').textContent='The demo could not start: '+err.message;console.error(err)}}
+else{try{start()}catch(err){$('load').textContent=/WebGL/i.test(err&&err.message||'')?'Little Orbit needs 3D graphics (WebGL), which this browser or device has turned off. Try Chrome, Edge, Firefox or Safari, or turn on hardware acceleration in your browser settings.':'Little Orbit could not start: '+err.message+'. Try reloading the page.';console.error(err)}}
 
 function start(){
 const T=THREE,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
@@ -1301,7 +1301,7 @@ function aiPrompt(q){
 ${LEVELS[level]}
 Keep replies under 90 words unless the player asks for steps; for a project use a short numbered list. Plain text only, no markdown symbols.
 Safety for real-world builds: suggest only low-voltage battery projects, never mains wiring; tell young builders to work with an adult; mention that soldering irons get hot and lithium batteries need care.
-How the game works: each jump uses ship power and solar panels recharge only in daylight; ruins hold small vents only the companion fits through, with salvaged parts inside; meteor fragments contain metals; planets beyond the ship's jump range (ship.max_jump_orbits) need the warp coil upgrade (4 copper ore, 3 iron ore, 2 quartz, 1 crystal shard), and the solar array upgrade (3 quartz, 2 copper ore, 1 iron ore) doubles charging; both are built from the planet's star map card. This is a prototype: the workbench, crafting, farming and base building are planned but not built yet, so describe how they will work and what to collect.
+How the game works: each jump uses ship power and solar panels recharge only in daylight; ruins hold small vents only the companion fits through, with salvaged parts inside; meteor fragments contain metals; planets beyond the ship's jump range (ship.max_jump_orbits) need the warp coil upgrade (4 copper ore, 3 iron ore, 2 quartz, 1 crystal shard), and the solar array upgrade (3 quartz, 2 copper ore, 1 iron ore) doubles charging; both are built from the planet's star map card. The player can also build with the Build menu, farm and cook, raise and breed companions in the incubator, and build a crystal radio part by part; explain these from the game state.
 Use tools when the player asks to travel, find something, or give the companion a command. Only mention planets from the game state. After using a tool, tell the player what happened.
 GAME STATE: ${JSON.stringify(gameState())}
 ${conv?'CONVERSATION SO FAR:\n'+conv+'\n':''}Player: ${q}`}

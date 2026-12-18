@@ -1157,7 +1157,7 @@ function save(){const n=$('petName').value.trim();if(n)saved.name=n;store.set('p
 function saveAll(){if(typeof flags!=='undefined')store.set('pc_flags',flags);save();store.set('pc_inv',inv);store.set('pc_ship',shipSt);if(typeof vit!=='undefined')store.set('pc_vit',vit);if(SYS)store.set('pc_sys',{sys:SYS.seed,idx:sysIdx})}
 function addBond(v){bondUp(saved,v)}
 function burst(col){hearts.forEach((h,i)=>{if(i<4){h.material.color.setHex(col);h.visible=true;h.userData.t=0;h.userData.o=[(Math.random()-.5)*.8,(Math.random()-.5)*.8];h.userData.d=i*.12}})}
-function petIt(){if(petCool>0)return;flags.petted=1;petCool=.8;petJump=.5;addBond(10);save();moodT=2;mood='Loves that!';burst(0xff6f9c)}
+function petIt(){if(petCool>0)return;flags.petted=1;petCool=.8;petJump=.5;addBond(10);save();moodT=2;mood='Loves that!';burst(0xff6f9c);petVoice(true)}
 const nearVent=(p,r)=>world.ruins.find(q=>!q.vent.done&&Math.hypot(p.x-q.vent.x,p.z-q.vent.z)<r);
 function actF(){
   if(mode==='inside'){const f=nearFurn();if(f)doAct(f.act);else toast('Walk up to something to use it.');return}
@@ -2314,7 +2314,7 @@ function updateWild(dt){
     else if(fl.timer<=0||fl.scared){fl.state='fly';fl.timer=rnd(18,32);fl.scared=false}}
   for(const c of wild){if(!c.alive)continue;const g=c.g,sp=c.sp,P=g.userData.parts;c.ph+=dt;
     const dx=c.pos.x-f.x,dz=c.pos.z-f.z,d=Math.hypot(dx,dz);if(!c.flock&&d>100){g.visible=false;continue}if(d<16&&!seenSp[sp.id]&&(mode==='normal'||mode==='pet'))markSeen(sp);
-    if(d<sp.flee*(TR('whisperer')?.6:1)*(TR('noisy')?1.4:1)&&(running||TR('noisy')&&d<sp.flee*.6)&&(mode==='normal'||mode==='pet'))c.flee=2.5;
+    if(d<sp.flee*(TR('whisperer')?.6:1)*(TR('noisy')?1.4:1)&&(running||TR('noisy')&&d<sp.flee*.6)&&(mode==='normal'||mode==='pet')){if(!(c.flee>0))critterCall(c,true);c.flee=2.5}
     if(sp.kind==='skywing'){const fl=c.flock;let tx,ty,tz;
       if(fl.state==='fly'){const a=fl.ang+c.idx*1.256;tx=fl.x+Math.cos(a)*fl.r+Math.sin(c.ph*.7+c.idx)*2;tz=fl.z+Math.sin(a)*fl.r;ty=Math.max(H(fl.x,fl.z),0)+fl.h+Math.sin(c.ph+c.idx)*1.5}
       else{tx=fl.lx+Math.cos(c.idx*1.256)*1.6;tz=fl.lz+Math.sin(c.idx*1.256)*1.6;ty=H(tx,tz);if(c.flee>0)fl.scared=true}
@@ -2392,7 +2392,7 @@ function renderLog(){
     if(!list.length)body.append(el('p',null,'No specimens yet.'));for(const[n,v]of list)body.append(el('div','q',`${n} × ${v}`))}}
 
 // ===== music and sound =====
-const AU={ctx:null,muted:false,birdT:2,crT:3,lastStep:0,musV:.6};
+const AU={ctx:null,muted:false,birdT:2,crT:3,wildT:4,petT:20,lastStep:0,musV:.6};
 {const v=store.get('pc_vol',null);if(v){$('musVol').value=v.m;$('sfxVol').value=v.s}}
 $('musVol').oninput=$('sfxVol').oninput=()=>applyVol();
 function initAudio(){if(AU.ctx)return;const C2=window.AudioContext||window.webkitAudioContext;if(!C2)return;try{const c=new C2();AU.ctx=c;
@@ -2426,6 +2426,43 @@ function noiseHit(type,f,dur,vol,delay=0){const c=AU.ctx,t=c.currentTime+delay,s
 function sfxThunder(r){if(!AU.ctx)return;noiseHit('lowpass',rnd(120,220),2.8,.6,(r||50)/120);noiseHit('lowpass',600,.4,.25,(r||50)/120)}
 function sfxChime(){if(!AU.ctx)return;const t=AU.ctx.currentTime;[0,4,7,12].forEach((s2,i)=>tone('sine',hz(12+s2),t+i*.08,.9,.08,[AU.sfx]))}
 function sfxZap(){if(!AU.ctx)return;const c=AU.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(300,t);o.frequency.exponentialRampToValueAtTime(1800,t+.6);g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.7);o.connect(g).connect(AU.sfx);o.start(t);o.stop(t+.75)}
+// ===== creature voices (made in code, no recordings) =====
+const VTMP=new THREE.Vector3();
+function vOut(vol,pan){const c=AU.ctx,g=c.createGain();g.gain.value=vol;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan||0));g.connect(p).connect(AU.sfx)}else g.connect(AU.sfx);return g}
+function vFilt(out,type,f,q=1){const fl=AU.ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;fl.connect(out);return fl}
+function vTone(out,type,f0,f1,t,dur,vol,att=.015,vib=null){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  if(vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=vib[0];lg.gain.value=vib[1];l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+dur+.05)}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.05)}
+function vNoise(out,type,f,q,t,dur,vol,att=.01){const c=AU.ctx,sN=c.createBufferSource();sN.buffer=AU.noise;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=c.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);sN.connect(fl).connect(g).connect(out);sN.start(t,Math.random());sN.stop(t+dur+.05)}
+// p = pitch (1 is normal, higher is smaller and younger), alarm = startled call
+const VOICES={
+  flutter:(o,t,p)=>{for(let i=0;i<4;i++)vNoise(o,'bandpass',2600*p,5,t+i*.045,.04,.35);vTone(o,'sine',1800*p,2500*p,t+.05,.08,.12)},
+  hopper:(o,t,p,a)=>{const lp=vFilt(o,'lowpass',900*p);for(let i=0;i<(a?1:2);i++)vTone(lp,'sawtooth',230*p,160*p,t+i*.17,.13,.5,.005,[34,40*p])},
+  fish:(o,t,p)=>{for(let i=0;i<3;i++)vTone(o,'sine',380*p*rnd(.9,1.2),1150*p,t+i*rnd(.06,.12),.06,.3,.004)},
+  skywing:(o,t,p,a)=>{const bp=vFilt(o,'bandpass',1500*p,2);vTone(bp,'sawtooth',1050*p,1500*p,t,.12,.7);vTone(bp,'sawtooth',1500*p,(a?1200:850)*p,t+.14,a?.1:.2,.7);if(a)vTone(bp,'sawtooth',1500*p,1200*p,t+.27,.1,.6)},
+  crawler:(o,t,p)=>{for(let i=0;i<7;i++)vNoise(o,'highpass',3800*p,1,t+i*.034,.014,.3,.002)},
+  trotter:(o,t,p,a)=>{const lp=vFilt(o,'lowpass',520*p);vTone(lp,'sawtooth',95*p,(a?120:72)*p,t,a?.45:.75,.6,.06,[27,7*p]);vNoise(o,'lowpass',380*p,1,t,a?.4:.6,.12,.08)},
+  floater:(o,t,p)=>{vTone(o,'sine',250*p,330*p,t,.6,.22,.2,[5,6]);vTone(o,'sine',330*p,220*p,t+.55,.8,.2,.15,[5,6]);vTone(o,'sine',500*p,660*p,t,.6,.05,.2)},
+  slinker:(o,t,p,a)=>{vNoise(o,'highpass',3400*p,.8,t,a?.35:.5,.22,a?.03:.12);if(!a)for(let i=0;i<4;i++)vTone(o,'triangle',1100*p,1250*p,t+.45+i*.05,.04,.12,.005)},
+  strider:(o,t,p,a)=>{const c=AU.ctx,lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=4;lp.frequency.setValueAtTime(350*p,t);lp.frequency.linearRampToValueAtTime(1100*p,t+.35);lp.frequency.linearRampToValueAtTime(450*p,t+(a?.5:.95));lp.connect(o);
+    vTone(lp,'sawtooth',150*p,(a?170:112)*p,t,a?.5:.95,.6,.08,[4,3])},
+  // companions
+  mossling:(o,t,p,h)=>{vTone(o,'sine',520*p,680*p,t,.16,.35,.03);vTone(o,'sine',680*p,500*p,t+.17,.22,.32,.03);if(h)vTone(o,'sine',600*p,820*p,t+.42,.18,.28,.03)},
+  fluffle:(o,t,p,h)=>{vTone(o,'triangle',430*p,520*p,t,h?.5:.35,.35,.03,[24,45*p]);if(h)vNoise(o,'lowpass',300,1,t,.5,.08,.05)},
+  skipper:(o,t,p,h)=>{for(let i=0;i<(h?3:2);i++)vTone(o,'sine',1400*p,2200*p,t+i*.11,.08,.3,.006)},
+  drakelet:(o,t,p,h)=>{const lp=vFilt(o,'lowpass',1600*p);vTone(lp,'sawtooth',270*p,(h?340:180)*p,t,.35,.45,.03,[30,14*p]);vNoise(o,'bandpass',900*p,2,t,.3,.08,.03)},
+  owlet:(o,t,p,h)=>{vTone(o,'sine',520*p,470*p,t,.24,.4,.04);vTone(o,'sine',560*p,480*p,t+.34,.32,.4,.04);if(h)vTone(o,'sine',620*p,540*p,t+.72,.2,.3,.04)},
+  glimfox:(o,t,p,h)=>{for(let i=0;i<(h?3:2);i++)vTone(o,'triangle',900*p,1350*p,t+i*.15,.11,.38,.006)},
+  jellypuff:(o,t,p,h)=>{vTone(o,'sine',300*p,900*p,t,.15,.38,.01);vTone(o,'sine',700*p,350*p,t+.17,.2,.3,.01);if(h)vTone(o,'sine',400*p,1100*p,t+.4,.15,.3,.01)}};
+function voiceAt(kind,pos,p,vol,flag){if(!AU.ctx||AU.ctx.state!=='running'||!VOICES[kind])return;const L=mode==='pet'?petPos:ppos,d=Math.hypot(pos.x-L.x,pos.z-L.z);if(d>45)return;
+  camera.updateMatrixWorld();VTMP.copy(pos).applyMatrix4(camera.matrixWorldInverse);const pan=VTMP.x/(Math.abs(VTMP.z)+6);
+  const fall=Math.pow(Math.max(0,1-d/45),1.5);if(fall<.02)return;VOICES[kind](vOut(vol*fall,pan),AU.ctx.currentTime+.02,p,flag)}
+function critterCall(c,alarm){if(!c||!c.alive||!c.sp)return;voiceAt(c.sp.kind,c.pos,rnd(.92,1.08)/Math.sqrt(Math.max(.4,c.sp.size||1)),alarm?.55:.4,alarm)}
+function petVoice(happy){const e=saved;if(!e||!VOICES[e.sp])return;voiceAt(e.sp,petPos,(1.6-.15*(e.stage||0))*rnd(.96,1.04),happy?.55:.4,happy)}
+function wildAmbience(dt){AU.wildT-=dt;if(AU.wildT>0)return;AU.wildT=rnd(5,12);const L=mode==='pet'?petPos:ppos,night=dayF<.3;
+  const near=wild.filter(c=>c.alive&&c.g.visible&&!(c.flee>0)&&Math.hypot(c.pos.x-L.x,c.pos.z-L.z)<40&&(c.sp.active==='day and night'||(c.sp.active==='night')===night));
+  if(near.length)critterCall(near[Math.floor(Math.random()*near.length)],false)}
 function updateAudio(dt){
   if(!AU.ctx)return;const c=AU.ctx,now=c.currentTime,st=WSTATES[wx.state],kind=world.t.kind,out=mode==='normal'||mode==='pet';
   const windy=['blizzard','dust','storm','ashstorm'].includes(wx.state)?.3:['rain','cloudy','snow','ash'].includes(wx.state)?.09:.035;
@@ -2435,6 +2472,8 @@ function updateAudio(dt){
   AU.mus.gain.setTargetAtTime(AU.musV*.5*(!$('wb').hidden?.12:1),now,.5);AU.musF.frequency.setTargetAtTime(mode==='tunnel'?700:mode==='inside'?3000:7000,now,.5);
   const lush=['temperate','jungle','ocean','fungal'].includes(kind);
   if(out&&lush&&dayF>.6&&!st.p){AU.birdT-=dt;if(AU.birdT<=0){AU.birdT=rnd(1.2,4.5);chirp()}}
+  if(out&&!st.p)wildAmbience(dt);
+  if(mode==='normal'&&saved){AU.petT-=dt;if(AU.petT<=0){AU.petT=rnd(25,60);petVoice(false)}}
   if(out&&dayF<.25&&!['frozen','volcanic'].includes(kind)&&wx.pKey!=='rain'){AU.crT-=dt;if(AU.crT<=0){AU.crT=rnd(.4,1.4);cricket()}}
   if(mode==='normal'){const stp=Math.floor(walk/Math.PI);if(stp!==AU.lastStep){AU.lastStep=stp;const snow=acc.snow>.3||kind==='frozen',sand=kind==='desert';noiseHit(snow?'highpass':sand?'bandpass':'lowpass',snow?2500:sand?1800:900,snow?.12:.08,snow?.07:.12)}}}
 
@@ -3073,7 +3112,7 @@ for(const b of document.querySelectorAll('#gfxSeg button')){b.classList.toggle('
 
 
 // ===== playtest feedback =====
-const GAME_VERSION='0.9.2',FB_REPO='faktory89-blip/little-orbit';let fbKind='Bug';
+const GAME_VERSION='0.9.3',FB_REPO='faktory89-blip/little-orbit';let fbKind='Bug';
 for(const b of document.querySelectorAll('#fbKind button'))b.onclick=()=>{fbKind=b.dataset.k;for(const q of document.querySelectorAll('#fbKind button'))q.classList.toggle('on',q===b);$('fbText').placeholder=fbKind==='Bug'?'What happened? What were you doing right before?':fbKind==='Idea'?'What would make the game more fun?':'What was your favorite moment?'};
 function fbDetails(){return`Version: ${GAME_VERSION}\nPlanet: ${world?world.name+' ('+world.t.label+')':'?'} · mode: ${mode} · graphics: ${ENH?'Enhanced':'Classic'}\nExplorer: ${CHAR?CHAR.name+' the '+BGS[CHAR.bg].n:'none'} · companions: ${roster.list.length} · species found: ${BEASTS.filter(b=>seenSp[b.key]).length}/${BEASTS.length}\nPlay time: ${fmtPlay(totalPlay)} · screen: ${innerWidth}×${innerHeight}${touch?' (touch)':''}\nBrowser: ${navigator.userAgent}`}
 function fbBody(){return`${($('fbText').value||'').trim()||'(no description)'}\n\n---\n${fbDetails()}`}
